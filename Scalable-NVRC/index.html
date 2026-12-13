@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>S-NVRC: Scalable Neural Video Representation Compression</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="S-NVRC: Scalable Neural Video Representation Compression">
+<meta property="og:description" content="S-NVRC is a scalable INR-based video codec that jointly supports fine-grained bitrate and decoding complexity scalability from a single embedded bitstream. WACV 2027.">
+<meta property="og:url" content="https://jasminepp.github.io/Scalable-NVRC/">
+<meta property="og:image" content="https://jasminepp.github.io/Scalable-NVRC/static/images/og_framework.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<meta name="description" content="S-NVRC: a scalable INR-based video codec that jointly supports fine-grained bitrate and decoding complexity scalability from a single embedded bitstream (WACV 2027).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+/* Layout: a tinted band opens the page, with the title on the page column and one frame cut into four bands (one per level) running
+   out to the right. Below it, one left-aligned column, 988px wide so the level viewer shows its 960px clips pixel for pixel. The viewer
+   sits on a dark screen in both themes; paper figures sit on white plates. The four-step blue ramp of the paper's overview figure marks
+   the levels. */
+:root {
+  --bg: #fbfcfd; --fg: #121b27; --muted: #5a6676; --line: #dde3ea; --panel: #f0f3f7; --accent: #1c5594; --figure: #ffffff;
+  --btn: #121b27; --btn-fg: #fbfcfd; --btn-off: #b9c2cd;
+  --screen: #0a0f16; --screen-2: #121a24; --screen-3: #1c2734; --screen-fg: #e9eef4; --screen-muted: #93a0b0; --screen-line: #2f3a49;
+  --scrim: rgba(7, 11, 16, 0.74); --tint-1: #e3edf8; --tint-2: #f4f8fc; --lift: rgba(18, 43, 80, 0.28);
+  --gain: #3474b9; --loss: #c8642b; --navbg: rgba(251, 252, 253, 0.9);
+  --l0: #1d4f93; --l1: #3474b9; --l2: #5f9dd8; --l3: #a8cdf0; --pre: #9aa6b4;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --s-0: 0.8125rem; --s-1: 1rem; --s-2: 1.125rem; --s-3: 1.75rem; --s-4: clamp(2rem, 1rem + 2.4vw, 2.75rem);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f141b; --fg: #e6ebf1; --muted: #9aa6b5; --line: #262f3b; --panel: #161c25; --accent: #8fc0ee; --figure: #ffffff;
+  --btn: #e6ebf1; --btn-fg: #0f141b; --btn-off: #46505d;
+  --screen: #070b10; --screen-2: #10161f; --screen-3: #1a2431; --tint-1: #152133; --tint-2: #0f141b; --lift: rgba(0, 0, 0, 0.55); --gain: #4f8dcb; --loss: #d27a44;
+  --navbg: rgba(15, 20, 27, 0.9); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f141b; --fg: #e6ebf1; --muted: #9aa6b5; --line: #262f3b; --panel: #161c25; --accent: #8fc0ee; --figure: #ffffff;
+  --btn: #e6ebf1; --btn-fg: #0f141b; --btn-off: #46505d;
+  --screen: #070b10; --screen-2: #10161f; --screen-3: #1a2431; --tint-1: #152133; --tint-2: #0f141b; --lift: rgba(0, 0, 0, 0.55); --gain: #4f8dcb; --loss: #d27a44;
+  --navbg: rgba(15, 20, 27, 0.9); color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: var(--s-1); line-height: 1.6; padding-block: 0 56px }
+.gut { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.col { max-width: 988px; margin-inline: auto; display: grid; gap: 72px; padding-top: 64px }
+a { color: var(--accent); text-underline-offset: 2px }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px }
+p { margin: 0 }
+i.v { font-style: italic; font-family: Georgia, "Times New Roman", serif }
+sub { font-size: 0.7em; line-height: 0 }
+
+/* Header band */
+.heroband { background: linear-gradient(180deg, var(--tint-1), var(--tint-2)); border-bottom: 1px solid var(--line); padding-block: 68px 64px }
+.herowrap { max-width: 988px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 40px 48px;
+  align-items: center }
+.hero { display: grid; gap: 14px; justify-items: start; min-width: 0 }
+.tagline { font-size: 1.0625rem; line-height: 1.55 }
+.bands { gap: 12px; margin-right: min(0px, calc((988px - min(100vw - 96px, 1184px)) / 2)) }
+.bandframe { position: relative; aspect-ratio: 960 / 544; max-width: 100%; border-radius: 10px; overflow: hidden; background: var(--screen);
+  box-shadow: 0 26px 60px var(--lift); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.bandframe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.bd { position: relative; min-width: 0 }
+.bd + .bd::before { content: ""; position: absolute; inset: 0 auto 0 -1px; width: 2px; background: var(--screen-fg); opacity: 0.92 }
+.bl { position: absolute; top: 10px; left: 12px; font: 500 0.875rem var(--mono); background: var(--lc); color: var(--lt); padding: 2px 9px;
+  border-radius: 4px }
+.bn { position: absolute; inset: auto 0 0 0; display: grid; padding: 26px 12px 10px; font: 400 0.6875rem/1.45 var(--mono);
+  color: var(--screen-fg); background: linear-gradient(transparent, var(--scrim)); white-space: nowrap }
+@media (max-width: 860px) { .heroband { padding-block: 40px } .herowrap { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 620px) { .bl { top: 8px; left: 8px; font-size: 0.75rem; padding: 1px 7px } .bn { padding: 20px 8px 8px; font-size: 0.625rem }
+  .bn .mac { display: none } }
+.venue { font: 500 var(--s-0) var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent) }
+.hero h1 { margin: 0; font-family: var(--display); font-weight: 600; font-size: var(--s-4); line-height: 1.04; letter-spacing: -0.01em;
+  text-wrap: balance }
+.authors { font-size: var(--s-2); display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 6px }
+.authors sup, .affil sup { color: var(--muted); font-size: 0.7em; margin-left: 1px }
+.affil { color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 20px }
+.links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 6px; background: var(--btn);
+  color: var(--btn-fg); text-decoration: none; font: 500 var(--s-0) var(--sans); border: 1px solid var(--btn) }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line) }
+.btn.off { background: transparent; color: var(--muted); border: 1px dashed var(--btn-off); cursor: default }
+.btn.off small { font: 500 0.6875rem var(--mono); text-transform: uppercase; letter-spacing: 0.06em }
+@media (hover: hover) { a.btn:hover { opacity: 0.86 } }
+
+/* Section navigation: sticks to the top of the window; the link of the section in view is marked */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 21; background: var(--bg) }
+.toc { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--navbg); border-bottom: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px) }
+.tocwrap { max-width: 988px; margin-inline: auto; display: flex; gap: 30px; overflow-x: auto; scrollbar-width: none }
+.tocwrap::-webkit-scrollbar { display: none }
+.toc a { flex: none; position: relative; padding: 13px 0 12px; font: 500 0.875rem/1.4 var(--sans); color: var(--muted); text-decoration: none;
+  white-space: nowrap }
+.toc a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: transparent }
+.toc a[aria-current] { color: var(--fg) }
+.toc a[aria-current]::after { background: var(--accent) }
+.toc a:focus-visible { outline-offset: -2px }
+@media (hover: hover) { .toc a:hover { color: var(--fg) } }
+@media (max-width: 620px) { .tocwrap { gap: 20px } .toc a { font-size: 0.8125rem } }
+#levels, #background, #method, #results, #bibtex { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 72px) }
+h2[tabindex="-1"]:focus:not(:focus-visible) { outline: none }
+
+/* Sections */
+section { display: grid; gap: 20px; min-width: 0 }
+h2 { font-family: var(--display); font-weight: 600; font-size: var(--s-3); line-height: 1.15; margin: 0; text-wrap: balance }
+h3 { font-size: var(--s-1); font-weight: 600; margin: 0; line-height: 1.3 }
+.prose { max-width: 720px }
+.lede { font-size: var(--s-2); max-width: 720px }
+.bgsol { gap: 44px }
+.bgsol > div { display: grid; gap: 12px; min-width: 0 }
+.bgsol .card { max-width: 760px }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-top: 4px }
+.tile { display: grid; gap: 4px; align-content: start; padding: 14px 16px 15px; border-radius: 8px; background: var(--panel);
+  border-top: 4px solid var(--c) }
+.tile b { font-size: 1.0625rem; font-weight: 600 }
+.tile span { font-size: 0.875rem; color: var(--muted) }
+.stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 36px; padding-top: 6px }
+.stats div { display: flex; align-items: baseline; gap: 10px }
+.stats b { font: 600 2.25rem/1 var(--display); color: var(--accent) }
+.stats span { font-size: 0.9375rem }
+.stats p { font-size: 0.8125rem; color: var(--muted); flex-basis: 100% }
+.points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px }
+.points li { position: relative; padding-left: 20px; line-height: 1.55 }
+.points li::before { content: ""; position: absolute; left: 2px; top: 0.6em; width: 7px; height: 7px; border-radius: 2px;
+  background: var(--accent) }
+.points b { font-weight: 600 }
+@media (max-width: 700px) { .tiles { grid-template-columns: minmax(0, 1fr) } }
+
+/* Level viewer */
+.screen { background: var(--screen); color: var(--screen-fg); border: 1px solid var(--screen-line); border-radius: 12px; padding: 13px;
+  display: grid; gap: 14px; min-width: 0 }
+.screen-top { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between }
+.seg { display: inline-flex; flex-wrap: wrap; background: var(--screen-2); border-radius: 8px; padding: 3px; gap: 2px }
+.seg button { font: 500 var(--s-0) var(--sans); color: var(--screen-muted); background: transparent; border: 0; padding: 6px 12px;
+  border-radius: 6px; cursor: pointer }
+.seg button[aria-pressed="true"] { background: var(--screen-fg); color: var(--screen) }
+.screen button:focus-visible { outline-color: var(--l3) }
+.stage { position: relative; aspect-ratio: 960 / 544; width: 100%; max-width: 100%; overflow: hidden; border-radius: 6px;
+  background: var(--screen-2) }
+.sheet { position: absolute; top: 0; left: 0; width: 300%; height: 200%;
+  transform: translate(calc(var(--c, 0) * -100% / 3), calc(var(--r, 0) * -50%)) }
+.sheet video, .sheet img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; display: block; object-fit: fill }
+.tag { position: absolute; top: 10px; left: 10px; font: 500 var(--s-0) var(--mono); background: var(--scrim); color: var(--screen-fg);
+  padding: 3px 9px; border-radius: 4px }
+.playpause { position: absolute; right: 10px; bottom: 10px; font: 500 var(--s-0) var(--sans); background: var(--scrim);
+  color: var(--screen-fg); border: 1px solid var(--screen-line); border-radius: 6px; padding: 5px 11px; cursor: pointer }
+.levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px }
+.lv { display: grid; gap: 5px; justify-items: start; text-align: left; padding: 9px 11px 10px; border-radius: 8px; min-width: 0;
+  background: var(--screen-2); border: 1px solid var(--screen-line); color: var(--screen-fg); cursor: pointer; font: inherit }
+.lv .sw { display: block; height: 4px; width: 100%; border-radius: 2px; background: var(--lc) }
+.lv .name { font: 500 1.125rem/1.2 var(--mono) }
+.lv .sub { font: 400 0.75rem/1.3 var(--mono); color: var(--screen-muted); white-space: nowrap }
+.lv[aria-pressed="true"] { background: var(--screen-3); border-color: var(--screen-fg) }
+.lv.gt .sw { background: var(--screen-muted) }
+.readout { margin: 0; display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; gap: 12px 20px }
+.readout div { display: grid; gap: 2px; min-width: 0 }
+.readout dt { font-size: 0.6875rem; line-height: 1.5; text-transform: uppercase; letter-spacing: 0.07em; color: var(--screen-muted) }
+.readout dt.math { text-transform: none; letter-spacing: 0; font-size: 0.8125rem; line-height: 1.27 }
+.readout dd { margin: 0; font: 500 1.0625rem/1.3 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap }
+.readout dd small { font: 400 0.75rem var(--sans); color: var(--screen-muted) }
+.stream { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--screen-line) }
+.stream-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; font-size: var(--s-0); color: var(--screen-muted) }
+.stream-head b { color: var(--screen-fg); font-weight: 500 }
+.bar { display: flex; gap: 2px; height: 34px }
+.bar > * { min-width: 6px; border-radius: 3px; border: 1px solid transparent; padding: 0; overflow: hidden; display: flex;
+  align-items: center; justify-content: center; font: 500 0.75rem var(--mono); white-space: nowrap }
+.bar .pre { background: var(--pre); color: var(--screen) }
+.bar .sg { background: var(--lc); color: var(--lt); cursor: pointer }
+.bar .sg.off { background: transparent; border: 1px dashed var(--screen-muted); color: var(--screen-muted) }
+.sizes { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 400 0.75rem var(--mono); color: var(--screen-muted); margin: 0; padding: 0;
+  list-style: none }
+.sizes li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap }
+.sizes .dot { width: 9px; height: 9px; border-radius: 2px; background: var(--lc) }
+.k0 { --lc: var(--l0); --lt: var(--screen-fg) } .k1 { --lc: var(--l1); --lt: var(--screen-fg) }
+.k2 { --lc: var(--l2); --lt: var(--screen) } .k3 { --lc: var(--l3); --lt: var(--screen) } .kp { --lc: var(--pre) }
+.note { font-size: var(--s-0); color: var(--muted); max-width: 820px; line-height: 1.55 }
+@media (max-width: 900px) { .readout { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch } }
+@media (max-width: 620px) { .screen { padding: 9px } .lv { padding: 8px 8px 9px } .lv .sub { display: none } }
+@media (max-width: 480px) { .readout { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+
+/* Figures, method cards, tables */
+figure { margin: 0; display: grid; gap: 10px; min-width: 0 }
+figure .plate { background: var(--figure); border: 1px solid var(--line); border-radius: 6px; padding: 10px }
+figure img { display: block; width: 100%; height: auto }
+figcaption { color: var(--muted); font-size: var(--s-0); line-height: 1.55; max-width: 820px }
+figcaption b { color: var(--fg); font-weight: 600 }
+figure.narrow { max-width: 640px }
+.steps { display: grid; gap: 34px 48px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+@media (max-width: 700px) { .steps { grid-template-columns: minmax(0, 1fr) } }
+.steps > div { display: grid; gap: 6px; align-content: start; min-width: 0 }
+.steps h3 { font-family: var(--display); font-size: 1.25rem; line-height: 1.2 }
+.steps .lead, .ftext .lead, .bgsol .lead { font-size: 0.9375rem; line-height: 1.45; font-weight: 600; color: var(--accent); padding-bottom: 10px;
+  border-bottom: 1px solid var(--line) }
+.steps .points, .ftext .points, .bgsol .points { gap: 8px; padding-top: 4px }
+.steps .points li { font-size: 0.875rem; line-height: 1.5; padding-left: 16px }
+.steps .points li::before { width: 5px; height: 5px; top: 0.62em }
+.eq { font-family: Georgia, "Times New Roman", serif; font-size: 1.04em; white-space: nowrap }
+.eq sub, .eq sup { font-size: 0.7em; line-height: 0 }
+.eq .lim { display: inline-flex; flex-direction: column; font-size: 0.6em; line-height: 1.05; vertical-align: 0.55em; margin: 0 0.2em 0 0.1em }
+.tables { display: grid; gap: 28px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); align-items: start }
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; max-width: 100% }
+table { border-collapse: collapse; width: 100%; font-size: 0.8125rem; font-variant-numeric: tabular-nums }
+th, td { padding: 6px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line) }
+tbody tr:last-child td { border-bottom: 0 }
+th:first-child, td:first-child { text-align: left }
+thead th { font-weight: 600; background: var(--panel) }
+thead tr.grp th { text-align: center }
+tr.band td { background: var(--panel); color: var(--muted); font-size: 0.75rem; text-align: left; font-style: italic }
+tr.ours td { font-weight: 600; color: var(--accent) }
+td.sep, th.sep { border-left: 1px solid var(--line) }
+.tnote { font-size: 0.75rem; color: var(--muted); line-height: 1.5 }
+
+/* BibTeX, acknowledgement, footer */
+.bib { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 8px }
+.bib pre { margin: 0; padding: 16px; overflow-x: auto; font-family: var(--mono); font-size: 0.8125rem; line-height: 1.55 }
+.bib button { position: absolute; top: 8px; right: 8px; font: 500 0.75rem var(--sans); padding: 4px 10px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth } }
+/* Results: one finding per block (heading, takeaway, one chart), the paper's tables behind a fold */
+.results { gap: 0 }
+.results > h2 { margin-bottom: 22px }
+.finding { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap: 22px 44px; align-items: start; padding: 30px 0 32px;
+  border-top: 1px solid var(--line); min-width: 0 }
+.finding.wide { grid-template-columns: minmax(0, 1fr) }
+.finding h3 { font-family: var(--display); font-size: 1.375rem; line-height: 1.2 }
+.ftext { display: grid; gap: 10px; align-content: start; min-width: 0 }
+.ftext p, .ftext li { font-size: 0.9375rem; line-height: 1.55 }
+.finding > .more { grid-column: 1 / -1 }
+.finding.modes { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); align-items: center }
+.finding.modes .ftext { max-width: 540px }
+.modefig { max-width: 340px }
+.more summary { cursor: pointer; width: fit-content; font: 500 var(--s-0) var(--sans); color: var(--accent) }
+.more[open] summary { margin-bottom: 14px }
+.more figure { max-width: 640px }
+.chart { gap: 12px }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px }
+.chart-title { font-weight: 600; font-size: 0.875rem }
+.pick { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 2px; gap: 2px }
+.pick button { font: 500 0.75rem var(--sans); color: var(--muted); background: transparent; border: 0; padding: 4px 11px; border-radius: 6px;
+  cursor: pointer }
+.pick button[aria-pressed="true"] { background: var(--btn); color: var(--btn-fg) }
+.bars { display: grid; font-size: var(--s-0); min-width: 0 }
+.brow, .bhead { display: grid; grid-template-columns: minmax(84px, 146px) minmax(0, 1fr) 44px minmax(0, 1fr) 44px; column-gap: 10px;
+  align-items: center }
+.bhead { font: 500 0.6875rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding-bottom: 4px }
+.bhead .mt { grid-column: span 2 }
+.bgroup { font-size: 0.75rem; font-style: italic; color: var(--muted); padding: 10px 0 2px }
+.brow { min-height: 26px; border-radius: 4px }
+.bname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.track { position: relative; height: 26px; min-width: 0 }
+.bd .track::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--z); width: 1px; background: var(--btn-off) }
+.bdbar { position: absolute; top: 7px; height: 12px; background: var(--gain) }
+.bdbar.neg { right: calc(100% - var(--z)); border-radius: 4px 0 0 4px }
+.bdbar.pos { left: calc(var(--z) + 1px); background: var(--loss); border-radius: 0 4px 4px 0 }
+table.big { font-size: 0.9375rem }
+table.big th, table.big td { padding: 9px 14px }
+th small { display: block; font: 500 0.625rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted) }
+tr.hl td { background: var(--tint-1) }
+.bval { text-align: right; white-space: nowrap; font: 400 var(--s-0) var(--mono); font-variant-numeric: tabular-nums }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.75rem; color: var(--muted) }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.legend i { width: 10px; height: 10px; border-radius: 2px; background: var(--gain) }
+.legend i.l { background: var(--loss) }
+@media (hover: hover) { .brow:hover { background: var(--panel) } }
+@media (max-width: 860px) { .finding { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 620px) { .brow, .bhead { column-gap: 6px } table.big th, table.big td { padding: 8px 10px } }
+</style>
+
+</head>
+<body>
+<main>
+  <div class="heroband gut"><div class="herowrap">
+  <header class="hero">
+    <p class="venue">WACV 2027</p>
+    <h1>Scalable Neural Video Representation Compression</h1>
+    <p class="tagline"><b>S-NVRC</b> is a scalable INR-based video codec that jointly supports fine-grained bitrate and decoding
+      complexity scalability from a single embedded bitstream.</p>
+    <p class="authors">
+      <span>Tianhao Peng<sup>1</sup></span><span>Ho Man Kwan<sup>1</sup></span><span>Fan Zhang<sup>1</sup></span>
+      <span>Shan Liu<sup>2</sup></span><span>David Bull<sup>1</sup></span>
+    </p>
+    <p class="affil"><span><sup>1</sup>Visual Information Lab, University of Bristol, UK</span><span><sup>2</sup>Tencent Media Lab, USA</span></p>
+    <nav class="links" aria-label="Paper links">
+      <a class="btn" href="https://arxiv.org/abs/2609.04273" target="_blank" rel="noopener">Paper (arXiv)</a>
+      <span class="btn off" aria-disabled="true">Code <small>soon</small></span>
+      <a class="btn ghost" href="#bibtex">BibTeX</a>
+    </nav>
+  </header>
+  <figure class="bands">
+    <div class="bandframe">
+      <img src="static/images/readysetgo_bands.webp" width="960" height="544"
+        alt="One frame of the ReadySetGo sequence cut into four vertical bands, decoded at operating points ℓ0 to ℓ3 from left to right. The leftmost band is blurred and each band to its right is sharper.">
+        <div class="bd k0"><span class="bl">ℓ<sub>0</sub></span><span class="bn"><span id="bn-bpp-0">0.0098 bpp</span><span class="mac" id="bn-mac-0">71.0 kMACs/pixel</span></span></div>
+        <div class="bd k1"><span class="bl">ℓ<sub>1</sub></span><span class="bn"><span id="bn-bpp-1">0.0163 bpp</span><span class="mac" id="bn-mac-1">111.9 kMACs/pixel</span></span></div>
+        <div class="bd k2"><span class="bl">ℓ<sub>2</sub></span><span class="bn"><span id="bn-bpp-2">0.0420 bpp</span><span class="mac" id="bn-mac-2">193.8 kMACs/pixel</span></span></div>
+        <div class="bd k3"><span class="bl">ℓ<sub>3</sub></span><span class="bn"><span id="bn-bpp-3">0.0591 bpp</span><span class="mac" id="bn-mac-3">357.7 kMACs/pixel</span></span></div>
+    </div>
+    <figcaption>One frame of ReadySetGo. Each band is decoded at a different operating point of the same bitstream.</figcaption>
+  </figure>
+  </div></div>
+
+  <nav class="toc gut" id="toc" aria-label="Sections"><div class="tocwrap">
+    <a href="#levels">Demo</a>
+    <a href="#background">Background</a>
+    <a href="#method">Method</a>
+    <a href="#results">Results</a>
+  </div></nav>
+
+  <div class="gut"><div class="col">
+  <section id="levels" aria-labelledby="h-levels">
+    <h2 id="h-levels">One embedded bitstream, four operating points</h2>
+    <p class="lede">A video is encoded once into a single layered bitstream that can be truncated to any operating point
+      <i class="v">ℓ<sub>k</sub></i> = (<i class="v">G<sub>k</sub></i>, <i class="v">α<sub>k</sub></i>). The grid prefix
+      <i class="v">G<sub>k</sub></i> mainly controls the rate and the width ratio <i class="v">α<sub>k</sub></i> determines the
+      decoding complexity.</p>
+
+    <div class="screen">
+      <div class="screen-top">
+        <div class="seg" role="group" aria-label="Sequence" id="seq-group">
+          <button type="button" id="seq-readysetgo" data-seq="readysetgo" aria-pressed="true">ReadySetGo</button>
+          <button type="button" id="seq-shakendry" data-seq="shakendry" aria-pressed="false">ShakeNDry</button>
+        </div>
+        <div class="seg" role="group" aria-label="Media" id="mode-group">
+          <button type="button" id="mode-clip" data-mode="clip" aria-pressed="true">Clip</button>
+          <button type="button" id="mode-frame" data-mode="frame" aria-pressed="false" title="One frame, stored losslessly">Frame</button>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="sheet" id="sheet" style="--c:2;--r:0">
+          <video id="clip" muted loop playsinline preload="auto" poster="static/images/readysetgo_poster.jpg"
+            aria-label="Decoded clip at the selected operating point"></video>
+          <img id="still" alt="Decoded frame at the selected operating point" hidden>
+        </div>
+        <span class="tag" id="tag">ℓ<sub>2</sub></span>
+        <button type="button" class="playpause" id="playpause">Pause</button>
+      </div>
+
+      <div class="levels" role="group" aria-label="Operating point" id="level-group">
+        <button type="button" class="lv k0" id="lv-0" data-level="0" aria-pressed="false"><span class="sw"></span><span class="name">ℓ<sub>0</sub></span><span class="sub" id="lv-sub-0">0.0098 bpp</span></button>
+        <button type="button" class="lv k1" id="lv-1" data-level="1" aria-pressed="false"><span class="sw"></span><span class="name">ℓ<sub>1</sub></span><span class="sub" id="lv-sub-1">0.0163 bpp</span></button>
+        <button type="button" class="lv k2" id="lv-2" data-level="2" aria-pressed="true"><span class="sw"></span><span class="name">ℓ<sub>2</sub></span><span class="sub" id="lv-sub-2">0.0420 bpp</span></button>
+        <button type="button" class="lv k3" id="lv-3" data-level="3" aria-pressed="false"><span class="sw"></span><span class="name">ℓ<sub>3</sub></span><span class="sub" id="lv-sub-3">0.0591 bpp</span></button>
+        <button type="button" class="lv gt" id="lv-gt" data-level="gt" aria-pressed="false"><span class="sw"></span><span class="name">GT</span><span class="sub">ground truth</span></button>
+      </div>
+
+      <dl class="readout" id="readout">
+        <div><dt>Bitrate</dt><dd id="r-bpp">0.0420 <small>bpp</small></dd></div>
+        <div><dt>PSNR</dt><dd id="r-psnr">35.1 <small>dB</small></dd></div>
+        <div><dt>MS-SSIM</dt><dd id="r-ms">0.9834</dd></div>
+        <div><dt>Decoding complexity</dt><dd id="r-mac">193.8 <small>kMACs/pixel</small></dd></div>
+        <div><dt>Decoding speed</dt><dd id="r-fps">32.8 <small>FPS</small></dd></div>
+        <div><dt class="math"><i class="v">ℓ<sub>k</sub></i> = (<i class="v">G<sub>k</sub></i>, <i class="v">α<sub>k</sub></i>)</dt><dd id="r-op">(4, 1/2) <small>4 of 5 grids</small></dd></div>
+      </dl>
+
+      <div class="stream">
+        <div class="stream-head"><span>Layered bitstream, to scale</span><span id="stream-status" aria-live="polite"><b>ℓ<sub>2</sub></b> reads 6.53 of 9.19 MB</span></div>
+        <div class="bar" id="bar"></div>
+        <ul class="sizes" id="sizes"></ul>
+      </div>
+    </div>
+
+    <p class="note">The bitstream begins with a shared preamble <i class="v">S<sub>preamble</sub></i>, followed by one bitstream segment
+      <i class="v">S<sub>k</sub></i> per level. The encoding of level <i class="v">ℓ<sub>k−1</sub></i> forms an exact byte prefix of that
+      of level <i class="v">ℓ<sub>k</sub></i>, and the total rate of level <i class="v">k</i> is the cumulative size
+      <i class="v">R<sub>k</sub></i> = |<i class="v">S<sub>preamble</sub></i>| + Σ<sub><i class="v">j</i>≤<i class="v">k</i></sub> |<i class="v">S<sub>j</sub></i>|.
+      kMACs/pixel and decoding FPS measured on an NVIDIA 4090 GPU.</p>
+  </section>
+
+  <section class="bgsol" id="background" aria-labelledby="h-background">
+    <div class="card">
+      <h2 id="h-background">Background</h2>
+      <p class="lead">Existing scalable INR methods couple the bitrate with the decoding complexity and cannot match strong
+        scalable/non-scalable codecs.</p>
+      <ul class="points">
+        <li>Scalable video coding (SVC) encodes a video into a layered bitstream for diverse devices and network conditions.</li>
+        <li>INR-based codecs overfit a compact neural network to an individual video, offering fast decoding.</li>
+        <li>Existing scalable INR codecs are overfitted and then compressed in a separate stage rather than optimized end-to-end,
+          resulting in sub-optimal rate-distortion performance.</li>
+      </ul>
+    </div>
+    <div>
+      <h2 id="h-solution">Our solution</h2>
+      <p class="lead">S-NVRC decouples rate and decoding-complexity scalability.</p>
+      <div class="tiles">
+        <div class="tile" style="--c: var(--l1)"><b>Grid prefix <i class="v">G<sub>k</sub></i></b><span>mainly controls the bitrate</span></div>
+        <div class="tile" style="--c: var(--l2)"><b>Width ratio <i class="v">α<sub>k</sub></i></b><span>determines the decoding complexity</span></div>
+        <div class="tile" style="--c: var(--l3)"><b>End-to-end training</b><span>across all operating points in a single pass</span></div>
+      </div>
+      <div class="stats">
+        <div><b>43.7%</b><span>over SHM-12.4</span></div>
+        <div><b>5.6%</b><span>over the multi-layer VTM-20.0</span></div>
+        <p>BD-rate savings (PSNR) with a single encoding, on the UVG dataset.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="method" aria-labelledby="h-method">
+    <h2 id="h-method">Method</h2>
+    <figure>
+      <div class="plate"><img src="static/images/framework.webp" width="2400" height="1169"
+        alt="Overview of S-NVRC: a layered bitstream of a preamble and one segment per level feeds the entropy model and arithmetic decoder; multi-resolution feature grids enter a multi-stage decoder of upsampling and scalable ConvNeXt blocks. Insets show the three scaling modes, the coarse-to-fine grid prefix and the nested width prefix of the network layers."></div>
+      <figcaption><b>Overview of S-NVRC.</b> A video is encoded once into a single layered bitstream that can be truncated to any operating
+        point <i class="v">ℓ<sub>k</sub></i> = (<i class="v">G<sub>k</sub></i>, <i class="v">α<sub>k</sub></i>). The grid prefix
+        <i class="v">G<sub>k</sub></i> mainly controls the rate and the width ratio <i class="v">α<sub>k</sub></i> determines the decoding
+        complexity, giving three scaling modes (left): bitrate, complexity, and joint scaling (default mode).</figcaption>
+    </figure>
+    <div class="steps">
+      <div><h3>Scalable feature grids</h3>
+        <p class="lead">The grid prefix <i class="v">G<sub>k</sub></i> is the primary rate control.</p>
+        <ul class="points">
+          <li>At level <i class="v">k</i>, the network layers decode only a coarse-to-fine prefix of the grids.</li>
+          <li>A short prefix captures the coarse structure of the video.</li>
+          <li>Each further grid, decoded at a higher level, refines it with finer detail.</li>
+        </ul></div>
+      <div><h3>Scalable network layers</h3>
+        <p class="lead"><i class="v">α<sub>k</sub></i> mainly controls the decoding complexity.</p>
+        <ul class="points">
+          <li>At level <i class="v">k</i>, each block runs only a prefix of its hidden channels, a width <span style="white-space: nowrap"><i class="v">h<sub>k</sub></i> = <i class="v">α<sub>k</sub>h</i></span>.</li>
+          <li>One set of weights serves every level.</li>
+          <li>The per-pixel decoding complexity scales linearly with the network width.</li>
+        </ul></div>
+      <div><h3>Layered entropy coding</h3>
+        <p class="lead">A single bitstream serves the entire range of operating points.</p>
+        <ul class="points">
+          <li>The encoder emits the increments <i class="v">Δ<sub>k</sub></i>, the parameters introduced at level <i class="v">k</i>, sequentially.</li>
+          <li>Each increment <i class="v">Δ<sub>k</sub></i> is coded under a distribution that depends only on previously coded parameters.</li>
+          <li>Truncating the stream after <i class="v">Δ<sub>k</sub></i> yields a self-contained substream.</li>
+        </ul></div>
+      <div><h3>Training strategy</h3>
+        <p class="lead">Strong rate-distortion performance at every operating point.</p>
+        <ul class="points">
+          <li>Per-level rate term <i class="v">R<sub>k</sub></i>, specific to the bitrate of the prefix at level <i class="v">k</i>.</li>
+          <li>Effectively scales the rate costs for parameters used by more levels.</li>
+          <li>Loss function
+            <span class="eq" role="math" aria-label="L equals the sum over k from 0 to K minus 1 of R k plus lambda k times D of V k and V gt"><i>ℒ</i> =
+              Σ<span class="lim"><span><i>K</i>−1</span><span><i>k</i>=0</span></span><i>R</i><sub><i>k</i></sub> + <i>λ</i><sub><i>k</i></sub>
+              <i>D</i>(<i>V</i><sub><i>k</i></sub>, <i>V</i><sup><i>gt</i></sup>)</span>,
+            where <i class="v">V<sub>k</sub></i> is the reconstruction at the <i class="v">k</i>-th level.</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <section class="results" id="results" aria-labelledby="h-results">
+    <h2 id="h-results">Results</h2>
+
+    <div class="finding">
+      <div class="ftext">
+        <h3>Single embedded bitstream</h3>
+        <p class="lead">Consistent coding gains over the scalable baselines on UVG.</p>
+        <ul class="points">
+          <li>One bitstream serves multiple operating points.</li>
+          <li>BD-rate savings (PSNR) on UVG: <b>57.6%</b> over NSVC, <b>5.6%</b> over ML-VTM, <b>43.7%</b> over SHVC and <b>70.2%</b> over DHVC.</li>
+        </ul>
+      </div>
+      <figure class="chart bd">
+        <div class="chart-head"><span class="chart-title">BD-rate (%) of S-NVRC against scalable video codecs</span><div class="pick" role="group" aria-label="Dataset"><button type="button" data-ds="uvg" aria-pressed="true">UVG</button><button type="button" data-ds="mcl" aria-pressed="false">MCL-JCV</button></div></div>
+        <div class="bars" id="chart-single" role="img" aria-label="Bar chart of the BD-rate of S-NVRC against SHM-12.4, ML-VTM, DHVC and NSVC under PSNR and MS-SSIM. The same numbers are in the table below."></div>
+        <div class="legend"><span><i></i>S-NVRC requires fewer bits</span><span><i class="l"></i>S-NVRC requires more bits</span></div>
+        <figcaption>Across multiple operating points (from a single layered bitstream) for different QPs, as the average BD-rates among
+          QPs. LSSVC only has 3 operating points, thus it cannot be used for this comparison.</figcaption>
+      </figure>
+      <details class="more"><summary>Full table</summary>
+      <figure>
+        <figcaption><b>BD-rate (%) of S-NVRC against scalable video codecs</b> across multiple operating points (from a single layered
+          bitstream) for different QPs, as the average BD-rates among QPs.</figcaption>
+        <div class="tablebox" role="region" aria-label="BD-rate table, single embedded bitstream" tabindex="0">
+          <table>
+            <thead>
+              <tr class="grp"><th></th><th class="sep" colspan="2">UVG</th><th class="sep" colspan="2">MCL-JCV</th></tr>
+              <tr><th>Method</th><th class="sep">PSNR</th><th>MS-SSIM</th><th class="sep">PSNR</th><th>MS-SSIM</th></tr>
+            </thead>
+            <tbody>
+              <tr class="band"><td colspan="5">Single embedded bitstream (QP), multi-operating point (OP)</td></tr>
+              <tr><td>SHM-12.4 (4-OP)</td><td class="sep">−43.7</td><td>−55.8</td><td class="sep">−14.6</td><td>−33.5</td></tr>
+              <tr><td>ML-VTM (4-OP)</td><td class="sep">−5.6</td><td>−38.6</td><td class="sep">+45.6</td><td>+6.4</td></tr>
+              <tr><td>DHVC (4-OP)</td><td class="sep">−70.2</td><td>−71.6</td><td class="sep">−49.3</td><td>−49.9</td></tr>
+              <tr><td>NSVC (4-OP)</td><td class="sep">−57.6</td><td>−51.1</td><td class="sep">−32.5</td><td>−24.4</td></tr>
+              <tr class="ours"><td>S-NVRC (4-OP, ours)</td><td class="sep">0.0</td><td>0.0</td><td class="sep">0.0</td><td>0.0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tnote">Negative values mean S-NVRC requires fewer bits. LSSVC only has 3 operating points, thus it cannot be used for
+          this comparison.</p>
+      </figure>
+      </details>
+    </div>
+
+    <div class="finding modes">
+      <div class="ftext">
+        <h3>Three scaling modes</h3>
+        <p class="lead">In all three modes, S-NVRC outperforms SHM-12.4 in rate–distortion performance.</p>
+        <ul class="points">
+          <li>Scaling only the rate yields the best RD performance but leaves complexity nearly constant.</li>
+          <li>Scaling mainly the complexity results in the weakest RD performance but allows every point to reconstruct near the top
+            quality at a fraction of the computation.</li>
+          <li>Our default configuration scales the rate and the complexity jointly, giving the best overall trade-off.</li>
+        </ul>
+      </div>
+      <figure class="modefig">
+        <div class="plate"><img src="static/images/scaling_modes.webp" width="449" height="449" loading="lazy"
+          alt="PSNR against bitrate on the UVG dataset for S-NVRC in its three scalability modes (scalable bitstream, scalable complexity, scalable bitstream and complexity) and for SHM-12.4 at QP20. Marker size gives the decoding complexity, from 71 to 358 kMACs per pixel. The S-NVRC curves lie above the SHM-12.4 curve over their common bitrate range."></div>
+        <figcaption>S-NVRC supports three scalability modes, where the scaling targets bitstream size, decoding complexity, or both.</figcaption>
+      </figure>
+    </div>
+
+    <div class="finding">
+      <div class="ftext">
+        <h3>Decoding complexity</h3>
+        <p class="lead">Across its four operating points, S-NVRC decodes at 21.3–50.5 FPS with 71.0–357.7 kMACs/pixel.</p>
+        <ul class="points">
+          <li>The other scalable neural video codecs decode at 1.36 FPS (LSSVC), 5.6 FPS (DHVC) and 7.6–62.4 FPS (NSVC).</li>
+        </ul>
+      </div>
+      <figure>
+        <div class="tablebox" role="region" aria-label="Decoding FPS and kMACs per pixel" tabindex="0">
+          <table class="big">
+            <thead>
+              <tr><th>Method</th><th class="sep">Decoding FPS <small>higher is better</small></th><th>kMACs/pixel <small>lower is better</small></th></tr>
+            </thead>
+            <tbody>
+              <tr class="band"><td colspan="3">Non-scalable neural video codecs</td></tr>
+              <tr><td>HiNeRV</td><td class="sep">19.9–35.5</td><td>87.3–346.3</td></tr>
+              <tr><td>NVRC</td><td class="sep">5.2–9.1</td><td>173.4–930.6</td></tr>
+              <tr><td>NVRC++</td><td class="sep">22.6</td><td>357.7</td></tr>
+              <tr class="band"><td colspan="3">Scalable neural video codecs</td></tr>
+              <tr><td>LSSVC</td><td class="sep">1.36</td><td>2067.5</td></tr>
+              <tr><td>DHVC</td><td class="sep">5.6</td><td>265.0</td></tr>
+              <tr><td>NSVC</td><td class="sep">7.6–62.4</td><td>42.7–706.9</td></tr>
+              <tr class="ours hl"><td>S-NVRC (ours)</td><td class="sep">21.3–50.5</td><td>71.0–357.7</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption>Figures obtained on an NVIDIA 4090 GPU, measured with the UVG dataset.</figcaption>
+      </figure>
+    </div>
+
+    <div class="finding wide">
+      <h3>Rate-distortion curves</h3>
+      <figure>
+      <div class="plate"><img src="static/images/rd_curves.webp" width="2400" height="953" loading="lazy"
+        alt="Rate-distortion curves of PSNR and MS-SSIM against bits per pixel on UVG and MCL-JCV. Top row: every operating point coded as a separate bitstream, for S-NVRC and all baselines. Bottom row: curves of one embedded bitstream decoded at multiple quality levels, for the scalable codecs."></div>
+      <figcaption><b>Rate-distortion performance on the UVG and MCL-JCV datasets.</b> We plot PSNR and MS-SSIM against bitrate (in bits per
+        pixel) for each dataset. In the top row, each operating point is coded as a separate bitstream. In the bottom row, each curve
+        corresponds to one embedded bitstream decoded at multiple quality levels, with one curve per rate point.</figcaption>
+    </figure>
+    </div>
+
+  </section>
+
+  <section id="bibtex" aria-labelledby="h-bib">
+    <h2 id="h-bib">BibTeX</h2>
+    <div class="bib">
+      <button type="button" id="copy-bib">Copy</button>
+<pre id="bib-text">@inproceedings{peng2027snvrc,
+  title     = {Scalable Neural Video Representation Compression},
+  author    = {Peng, Tianhao and Kwan, Ho Man and Zhang, Fan and Liu, Shan and Bull, David},
+  booktitle = {Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+  year      = {2027}
+}</pre>
+    </div>
+  </section>
+  </div></div>
+</main>
+
+
+<script type="application/json" id="snvrc-data">{"grids":5,"levels":[{"g":2,"alpha":"1/8","kmacs":71.0,"fps":50.5},{"g":3,"alpha":"1/4","kmacs":111.9,"fps":44.1},{"g":4,"alpha":"1/2","kmacs":193.8,"fps":32.8},{"g":5,"alpha":"1","kmacs":357.7,"fps":21.3}],"sequences":{"readysetgo":{"name":"ReadySetGo","ds":"UVG","pre":109664,"sec":[1420892,1009500,3987940,2657172],"bpp":[0.009841538,0.016332665,0.041975283,0.059061008],"psnr":[27.53359,30.74944,35.06873,36.95168],"ms":[0.92917699,0.96226686,0.98337311,0.98776084]},"shakendry":{"name":"ShakeNDry","ds":"UVG","pre":103810,"sec":[899036,508008,1165824,2059032],"bpp":[0.012896682,0.019429707,0.034422299,0.06090162],"psnr":[33.2252,34.52836,36.30765,37.61229],"ms":[0.93461561,0.94622213,0.96684825,0.97811818]}}}</script>
+<script>
+(() => {
+  const D = JSON.parse(document.getElementById('snvrc-data').textContent);
+  const $ = (id) => document.getElementById(id);
+  const sheet = $('sheet'), video = $('clip'), still = $('still'), tag = $('tag'), pp = $('playpause');
+  const POS = { 0: [0, 0], 1: [1, 0], 2: [2, 0], 3: [0, 1], gt: [1, 1] };
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let seq = 'readysetgo', level = 2, gt = false, mode = 'clip', playing = !reduce, clipOk = true;
+  const mb = (b) => (b / 1e6).toFixed(2);
+  const press = (group, attr, val) => group.querySelectorAll('button').forEach((b) =>
+    b.setAttribute('aria-pressed', String(b.getAttribute(attr) === String(val))));
+  const num = (id, value, unit) => { $(id).innerHTML = value + (unit ? ' <small>' + unit + '</small>' : ''); };
+
+  function buildBar() {
+    const s = D.sequences[seq], bar = $('bar'), sizes = $('sizes'), total = s.pre + s.sec.reduce((a, b) => a + b, 0);
+    bar.textContent = ''; sizes.textContent = '';
+    const pre = document.createElement('div');
+    pre.className = 'pre'; pre.style.flex = s.pre + ' 1 0'; pre.title = 'S_preamble, read at every level';
+    bar.appendChild(pre);
+    const item = (cls, html) => { const li = document.createElement('li'); li.innerHTML = '<span class="dot ' + cls + '"></span>' + html; sizes.appendChild(li); };
+    item('kp', '<i class="v">S<sub>preamble</sub></i> ' + mb(s.pre) + ' MB');
+    s.sec.forEach((bytes, k) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sg k' + k; b.dataset.level = k; b.style.flex = bytes + ' 1 0';
+      b.setAttribute('aria-label', 'Truncate the bitstream after segment S' + k + ' to decode level ' + k);
+      if (bytes / total > 0.06) b.innerHTML = 'S<sub>' + k + '</sub>';
+      b.addEventListener('click', () => setLevel(k));
+      bar.appendChild(b);
+      item('k' + k, '<i class="v">S<sub>' + k + '</sub></i> ' + mb(bytes) + ' MB');
+    });
+  }
+
+  function render() {
+    const s = D.sequences[seq], L = D.levels[level], shown = gt ? 'gt' : level;
+    sheet.style.setProperty('--c', POS[shown][0]); sheet.style.setProperty('--r', POS[shown][1]);
+    tag.innerHTML = gt ? 'GT' : 'ℓ<sub>' + level + '</sub>';
+    document.querySelectorAll('#level-group .lv').forEach((b) =>
+      b.setAttribute('aria-pressed', String(b.dataset.level === String(shown))));
+    document.querySelectorAll('#bar .sg').forEach((b) => b.classList.toggle('off', Number(b.dataset.level) > level));
+    s.bpp.forEach((v, k) => { $('lv-sub-' + k).textContent = v.toFixed(4) + ' bpp'; });
+    num('r-bpp', s.bpp[level].toFixed(4), 'bpp'); num('r-psnr', s.psnr[level].toFixed(1), 'dB'); num('r-ms', s.ms[level].toFixed(4));
+    num('r-mac', L.kmacs.toFixed(1), 'kMACs/pixel'); num('r-fps', L.fps.toFixed(1), 'FPS');
+    num('r-op', '(' + L.g + ', ' + L.alpha + ')', L.g + ' of ' + D.grids + ' grids');
+    const read = s.pre + s.sec.slice(0, level + 1).reduce((a, b) => a + b, 0), total = s.pre + s.sec.reduce((a, b) => a + b, 0);
+    $('stream-status').innerHTML = '<b>ℓ<sub>' + level + '</sub></b> reads ' + mb(read) + ' of ' + mb(total) + ' MB';
+  }
+
+  function setLevel(k) { level = k; gt = false; render(); }
+
+  function showMedia() {
+    const frame = mode === 'frame' || !clipOk;
+    press($('mode-group'), 'data-mode', frame ? 'frame' : 'clip');
+    if (frame) {
+      video.pause();
+      const src = 'static/images/' + seq + '_frame.webp';
+      if (still.getAttribute('src') !== src) still.setAttribute('src', src);
+    } else if (playing) { video.play().catch(() => { playing = false; pp.textContent = 'Play'; }); }
+    still.hidden = !frame; video.hidden = frame; pp.hidden = frame;
+  }
+
+  function loadSeq() {
+    video.poster = 'static/images/' + seq + '_poster.jpg';
+    if (clipOk) { video.src = 'static/videos/' + seq + '.mp4'; video.load(); }
+    press($('seq-group'), 'data-seq', seq);
+    buildBar(); render(); showMedia();
+  }
+
+  video.addEventListener('error', () => {
+    // No H.264 decoder or the file did not load: fall back to the lossless frame for every sequence
+    clipOk = false; $('mode-clip').disabled = true; $('mode-clip').title = 'This browser could not play the clip'; showMedia();
+  });
+  pp.addEventListener('click', () => {
+    playing = video.paused;
+    if (playing) video.play().catch(() => {}); else video.pause();
+    pp.textContent = playing ? 'Pause' : 'Play';
+  });
+  $('seq-group').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.seq !== seq) { seq = b.dataset.seq; loadSeq(); } });
+  $('mode-group').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) { mode = b.dataset.mode; showMedia(); } });
+  $('level-group').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.level === 'gt') { gt = !gt; render(); } else setLevel(Number(b.dataset.level));
+  });
+  $('level-group').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const k = Math.max(0, Math.min(3, level + (e.key === 'ArrowRight' ? 1 : -1)));
+    setLevel(k); $('lv-' + k).focus(); e.preventDefault();
+  });
+  // Header bands: the same per-level numbers as the viewer, for ReadySetGo
+  D.sequences.readysetgo.bpp.forEach((v, k) => {
+    $('bn-bpp-' + k).textContent = v.toFixed(4) + ' bpp'; $('bn-mac-' + k).textContent = D.levels[k].kmacs.toFixed(1) + ' kMACs/pixel';
+  });
+  pp.textContent = playing ? 'Pause' : 'Play';
+  loadSeq();
+
+  // BibTeX copy: clipboard inside the click handler, falling back to selecting the text
+  const btn = $('copy-bib'), pre = $('bib-text');
+  const select = () => { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+  btn.addEventListener('click', () => {
+    const done = (msg) => { btn.textContent = msg; setTimeout(() => { btn.textContent = 'Copy'; }, 1600); };
+    try { navigator.clipboard.writeText(pre.textContent).then(() => done('Copied'), () => { select(); done('Selected'); }); }
+    catch (e) { select(); done('Selected'); }
+  });
+
+  // Section navigation: in-page links scroll to their section (the hero's BibTeX button too), focus moves to its heading, and the
+  // link of the section whose top has passed under the bar is marked; at the bottom of the page the last link is marked
+  const toc = $('toc'), wrap = toc.firstElementChild, links = [...toc.querySelectorAll('a')];
+  const targets = links.map((a) => $(a.getAttribute('href').slice(1)));
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]'), t = a && $(a.getAttribute('href').slice(1));
+    if (!t) return;
+    e.preventDefault();
+    t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    const h = t.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  });
+  let cur = -2, queued = false;
+  function spy() {
+    queued = false;
+    const y = toc.getBoundingClientRect().bottom + 32, root = document.documentElement;
+    let k = -1;
+    targets.forEach((t, i) => { if (t.getBoundingClientRect().top <= y) k = i; });
+    if (innerHeight + root.scrollTop >= root.scrollHeight - 2 && k >= 0) k = targets.length - 1;
+    if (k === cur) return;
+    cur = k;
+    links.forEach((a, i) => { if (i === k) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
+    if (k >= 0 && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = links[k].offsetLeft - wrap.offsetLeft - 16;
+  }
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(spy); } }, { passive: true });
+  addEventListener('resize', spy);
+  spy();
+})();
+</script>
+
+<script type="application/json" id="snvrc-results">{"single":[{"rows":[["SHM-12.4 (4-OP)",-43.7,-55.8,-14.6,-33.5],["ML-VTM (4-OP)",-5.6,-38.6,45.6,6.4],["DHVC (4-OP)",-70.2,-71.6,-49.3,-49.9],["NSVC (4-OP)",-57.6,-51.1,-32.5,-24.4]]}]}</script>
+<script>
+(() => {
+  // Results charts: every number comes from the data block below, which mirrors the paper's tables kept under "Full table"
+  const R = JSON.parse(document.getElementById('snvrc-results').textContent);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const LO = -85, HI = 55, Z = (0 - LO) / (HI - LO) * 100;
+  const signed = (v) => v == null ? 'N/A' : (v < 0 ? '\u2212' : '+') + Math.abs(v).toFixed(1);
+  let ds = 'uvg';
+
+  function bdTrack(v) {
+    const t = el('span', 'track'); t.style.setProperty('--z', Z + '%');
+    if (v != null && v !== 0) { const b = el('i', 'bdbar ' + (v < 0 ? 'neg' : 'pos')); b.style.width = Math.abs(v) / (HI - LO) * 100 + '%'; t.appendChild(b); }
+    return t;
+  }
+  function bd(id, groups) {
+    const box = document.getElementById(id), o = ds === 'uvg' ? 1 : 3, name = ds === 'uvg' ? 'UVG' : 'MCL-JCV';
+    box.textContent = '';
+    box.appendChild(el('div', 'bhead', '<span></span><span class="mt">PSNR</span><span class="mt">MS-SSIM</span>'));
+    groups.forEach((g) => {
+      if (g.label) box.appendChild(el('div', 'bgroup', g.label));
+      g.rows.forEach((r) => {
+        const row = el('div', 'brow');
+        row.title = 'S-NVRC against ' + r[0] + ', ' + name + ': ' + signed(r[o]) + ' (PSNR), ' + signed(r[o + 1]) + ' (MS-SSIM)';
+        row.appendChild(el('span', 'bname', r[0]));
+        [r[o], r[o + 1]].forEach((v) => { row.appendChild(bdTrack(v)); row.appendChild(el('span', 'bval', signed(v))); });
+        box.appendChild(row);
+      });
+    });
+  }
+  function drawBd() {
+    bd('chart-single', R.single);
+    document.querySelectorAll('.pick button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ds === ds)));
+  }
+  document.querySelectorAll('.pick').forEach((p) => p.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (b && b.dataset.ds !== ds) { ds = b.dataset.ds; drawBd(); }
+  }));
+  drawBd();
+
+})();
+</script>
+
+</body>
+</html>
